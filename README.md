@@ -1,3 +1,10 @@
+> **Fork of [tangivis/twitter-mcp](https://github.com/tangivis/twitter-mcp) (rubenroques).**
+> Local fix since 01/12/2026: X moved to the x-web bundle, so twikit can no longer build the
+> `X-Client-Transaction-Id` header ("Failed to match ON_DEMAND_FILE_REGEX"). The client now skips
+> that header when it cannot be built; read calls work without it. Patch:
+> `twitter_mcp/_vendor/twikit/client/client.py`. Upgrade: `git fetch upstream && git merge upstream/main`,
+> keep the patch, run `uv run --python 3.13 pytest -q`. Python 3.13 only (js2py breaks on 3.15).
+
 <div align="center">
 
 # twikit-mcp

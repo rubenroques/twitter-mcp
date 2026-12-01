@@ -134,21 +134,28 @@ class Client:
         ":meta private:"
         headers = kwargs.pop("headers", {})
 
-        if not self.client_transaction.home_page_response:
-            cookies_backup = self.get_cookies().copy()
-            ct_headers = {
-                "Accept-Language": f"{self.language},{self.language.split('-')[0]};q=0.9",
-                "Cache-Control": "no-cache",
-                "Referer": f"https://{DOMAIN}",
-                "User-Agent": self._user_agent,
-            }
-            await self.client_transaction.init(self.http, ct_headers)
-            self.set_cookies(cookies_backup, clear_cookies=True)
-
-        tid = self.client_transaction.generate_transaction_id(
-            method=method, path=urlparse(url).path
-        )
-        headers["X-Client-Transaction-Id"] = tid
+        # LOCAL PATCH 01/12/2026: X moved to the x-web bundle and the
+        # ondemand.s lookup fails. Skip the X-Client-Transaction-Id header
+        # when it cannot be computed (most GraphQL calls work without it).
+        if not getattr(self, "_ct_broken", False):
+            try:
+                if not self.client_transaction.home_page_response:
+                    cookies_backup = self.get_cookies().copy()
+                    ct_headers = {
+                        "Accept-Language": f"{self.language},{self.language.split('-')[0]};q=0.9",
+                        "Cache-Control": "no-cache",
+                        "Referer": f"https://{DOMAIN}",
+                        "User-Agent": self._user_agent,
+                    }
+                    await self.client_transaction.init(self.http, ct_headers)
+                    self.set_cookies(cookies_backup, clear_cookies=True)
+                headers["X-Client-Transaction-Id"] = self.client_transaction.generate_transaction_id(
+                    method=method, path=urlparse(url).path
+                )
+            except Exception:
+                self._ct_broken = True
+                if "cookies_backup" in locals():
+                    self.set_cookies(cookies_backup, clear_cookies=True)
 
         cookies_backup = self.get_cookies().copy()
         response = await self.http.request(method, url, headers=headers, **kwargs)
